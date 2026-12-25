@@ -1,0 +1,38 @@
+name: Test Nuka Chau
+
+on:
+  pull_request:
+    paths:
+      - Formula/nuka-chau.rb
+      - .github/workflows/nuka-chau.yml
+  push:
+    branches: [main]
+    paths:
+      - Formula/nuka-chau.rb
+      - .github/workflows/nuka-chau.yml
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+      - name: Use the proposed formula before merge
+        if: github.event_name == 'pull_request'
+        run: |
+          brew tap plasticfiresam/tap "$GITHUB_WORKSPACE"
+          test "$(git -C "$(brew --repository plasticfiresam/tap)" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Install and test Nuka Chau
+        run: |
+          brew install plasticfiresam/tap/nuka-chau
+          nuka-chau --version
+          brew test plasticfiresam/tap/nuka-chau
